@@ -1,11 +1,13 @@
 // При изменении файлов игры увеличьте номер версии.
-const SHELL = "birdid-shell-v4";
+const SHELL = "birdid-shell-v9";
 const DATA = "birdid-photos";
-const FILES = ["./", "index.html", "app.css", "app.js", "birds.js", "sounds.js", "manifest.webmanifest",
+const FILES = ["./", "index.html", "app.css", "app.js", "fx.js", "i18n.js", "facts.js", "texts_kk.js", "texts_ru.js", "texts_en.js", "birds.js", "photos.js", "sounds.js", "manifest.webmanifest",
   "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png"];
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(SHELL).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+  // "reload": берём файлы с сервера, а не из обычного кэша браузера, где может лежать старая версия.
+  event.waitUntil(caches.open(SHELL).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: "reload" }))))
+    .then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (event) => {
