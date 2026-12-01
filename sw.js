@@ -1,5 +1,5 @@
 // При изменении файлов игры увеличьте номер версии.
-const SHELL = "birdid-shell-v9";
+const SHELL = "birdid-shell-v10";
 const DATA = "birdid-photos";
 const FILES = ["./", "index.html", "app.css", "app.js", "fx.js", "i18n.js", "facts.js", "texts_kk.js", "texts_ru.js", "texts_en.js", "birds.js", "photos.js", "sounds.js", "manifest.webmanifest",
   "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png"];

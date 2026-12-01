@@ -152,7 +152,9 @@ function factBlock(bird) {
 
 // Ссылка на страницу файла раскрывает название, поэтому до ответа её не показываем.
 function creditLine(info, withLink, label = tr("photo")) {
-  const line = el("div", { class: "credit" }, `${label}: ${info.author} · ${info.license}`);
+  // В поле автора иногда стоит имя файла с названием птицы: «Falco_….jpg: Автор».
+  const author = withLink ? info.author : info.author.replace(/^\S+\.(jpe?g|png|tiff?):\s*/i, "");
+  const line = el("div", { class: "credit" }, `${label}: ${author} · ${info.license}`);
   if (withLink && /^https:\/\/(commons\.wikimedia|en\.wikipedia)\.org\//.test(info.page)) {
     line.append(" · ", el("a", { href: info.page, target: "_blank", rel: "noopener" }, tr("source")));
   }
