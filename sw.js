@@ -1,0 +1,31 @@
+// При изменении файлов игры увеличьте номер версии.
+const SHELL = "birdid-shell-v3";
+const DATA = "birdid-photos";
+const FILES = ["./", "index.html", "app.css", "app.js", "birds.js", "sounds.js", "manifest.webmanifest",
+  "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png"];
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(caches.open(SHELL).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(caches.keys()
+    .then((keys) => Promise.all(keys.filter((k) => k.startsWith("birdid-shell-") && k !== SHELL).map((k) => caches.delete(k))))
+    .then(() => self.clients.claim()));
+});
+
+self.addEventListener("fetch", (event) => {
+  const url = new URL(event.request.url);
+  if (url.hostname === "upload.wikimedia.org") {
+    // Показанные фото и прослушанные голоса остаются доступными без интернета.
+    event.respondWith(caches.open(DATA).then(async (cache) => {
+      const hit = await cache.match(event.request);
+      if (hit) return hit;
+      const response = await fetch(event.request);
+      if (response.ok) cache.put(event.request, response.clone());
+      return response;
+    }));
+  } else if (url.origin === self.location.origin) {
+    event.respondWith(caches.match(event.request, { ignoreSearch: true }).then((hit) => hit || fetch(event.request)));
+  }
+});
