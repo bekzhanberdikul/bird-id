@@ -196,7 +196,8 @@ function album(group = null) {
           el("div", { class: "row" }, el("span", {}, groupName(g)),
             el("span", { class: "muted small" }, `${cardCount(g)} / ${total}`)),
           meter(cardCount(g), total));
-      })));
+      })),
+    group ? null : tabbar("album"));
   onKey = (event) => { if (event.key === "Escape") back(); };
 }
 
@@ -214,6 +215,7 @@ function badgeScreen() {
         el("span", { class: "small" }, tr("badgeList")[badge.id][1]),
         meter(value, badge.goal),
         el("span", { class: "small" }, done ? "✅" : `${value} / ${badge.goal}`));
-    })));
+    })),
+    tabbar("badges"));
   onKey = (event) => { if (event.key === "Escape") home(); };
 }

@@ -45,6 +45,7 @@ function show(...nodes) {
   // Убранный с экрана плеер сам не замолкает.
   for (const audio of app.querySelectorAll("audio")) audio.pause();
   app.replaceChildren(...nodes.filter(Boolean)); // иначе пустые блоки выводятся словом "null"
+  document.body.classList.toggle("has-tabs", Boolean(app.querySelector(".tabbar")));
   window.scrollTo(0, 0);
 }
 
@@ -368,7 +369,6 @@ function ask() {
     const clue = clueOf(bird);
     after.replaceChildren(
       el("div", { class: "feedback " + (ok ? "ok" : "no") },
-        el("div", { class: "verdict" }, ok ? shuffle(tr("cheers"))[0] + " +" + gained : tr("miss", nameOf(bird))),
         el("div", { class: "small" }, el("span", { class: "latin" }, bird.latin), otherName(bird) ? " · " + otherName(bird) : ""),
         newCard ? el("div", { class: "new-card" }, tr("newCard")) : null,
         clue ? el("p", {}, clue.full || clue.text) : el("p", { class: "small muted" }, familyLine(bird)),
@@ -377,7 +377,10 @@ function ask() {
         !ok ? el("p", { class: "small muted" }, tr("yours", nameOf(choices[i])) + ` (${choices[i].latin})`) : null,
         el("button", { class: "small", onclick: () => compare(ok ? [bird] : [bird, choices[i]]) },
           tr(ok ? "openCard" : "compare"))),
-      next);
+      // Нижняя полоса, как в Duolingo: зелёная при верном ответе, красная при ошибке.
+      el("div", { class: "dock " + (ok ? "ok" : "no") },
+        el("div", { class: "verdict" }, ok ? shuffle(tr("cheers"))[0] + " +" + gained : tr("miss", nameOf(bird))),
+        next));
 
     next.scrollIntoView({ block: "nearest" });
     next.focus({ preventScroll: true });
@@ -491,13 +494,44 @@ function levelBar(extra = null) {
 
 /* ---------- Экраны ---------- */
 
-function segment(key, choices) {
+// Кнопки-переключатели; после выбора экран перерисовывается функцией rerender.
+function segment(key, choices, rerender = home) {
   const row = el("div", { class: "segment" });
   const paint = () => row.replaceChildren(...choices.map(([value, label]) =>
     el("button", { "aria-pressed": String(settings[key] === value),
-      onclick: () => { settings[key] = value; save("settings", settings); home(); } }, label)));
+      onclick: () => { settings[key] = value; save("settings", settings); rerender(); } }, label)));
   paint();
   return row;
+}
+
+const LANG_SHORT = { kk: "ҚАЗ", ru: "РУС", en: "ENG" };
+
+function setLanguage(code, rerender) {
+  settings.lang = code;
+  save("settings", settings);
+  document.documentElement.lang = code;
+  rerender();
+}
+
+// Нижняя панель разделов, как в мобильных приложениях.
+function tabbar(active) {
+  const items = [["home", "🏠", "tabHome", home], ["album", "🃏", "tabAlbum", () => album()],
+    ["badges", "🏅", "tabBadges", badgeScreen], ["results", "📊", "tabResults", () => results()],
+    ["more", "⚙️", "tabMore", settingsScreen]];
+  return el("nav", { class: "tabbar", "aria-label": tr("nav") }, ...items.map(([id, icon, key, open]) =>
+    el("button", { class: "tab" + (id === active ? " on" : ""), "aria-current": id === active ? "page" : null, onclick: open },
+      el("span", { class: "ti", "aria-hidden": "true" }, icon), el("span", { class: "tl" }, tr(key)))));
+}
+
+// Эти настройки живут на экране «Настройки»; на главной напоминаем, если что-то включено.
+function filterNote() {
+  const parts = [];
+  if (settings.group !== "all") parts.push(groupName(settings.group));
+  if (settings.scope !== "all") {
+    parts.push(settings.scope === "basic" ? tr("basic", BIRDS.filter((b) => b.clue).length) : tr("regular"));
+  }
+  if (settings.length !== 10) parts.push(tr("lengthShort", settings.length));
+  return parts.length ? el("button", { class: "filter-chip", onclick: settingsScreen }, "⚙ " + parts.join(" · ")) : null;
 }
 
 function home() {
@@ -505,58 +539,78 @@ function home() {
   if (settings.group !== "all" && !groups.includes(settings.group)) settings.group = "all";
   const scroll = window.scrollY;
   const learned = BIRDS.filter((b) => stats[b.latin]?.right > 0 && !stats[b.latin].due).length;
-  const available = BIRDS.filter(inScope);
   document.documentElement.lang = settings.lang;
-  const languages = el("div", { class: "segment languages" }, ...LANGUAGES.map(([code, label]) =>
-    el("button", { "aria-pressed": String(settings.lang === code), lang: code,
-      onclick: () => { settings.lang = code; save("settings", settings); home(); } }, label)));
-  const select = el("select", { "aria-label": tr("group"),
-    onchange: (e) => { settings.group = e.target.value; save("settings", settings); home(); } },
-    el("option", { value: "all" }, tr("allGroups", available.length)),
-    ...groups.map((g) => el("option", { value: g }, `${groupName(g)} (${available.filter((b) => b.group === g).length})`)));
-  select.value = settings.group;
-  const effects = el("button", { class: "icon-button", "aria-pressed": "false",
-    "aria-label": tr(settings.effects ? "soundOff" : "soundOn"),
+  const streak = currentStreak();
+  // Кнопка языка по кругу переключает казахский, русский, английский.
+  const nextLang = LANGUAGES[(LANGUAGES.findIndex(([code]) => code === settings.lang) + 1) % LANGUAGES.length];
+  const effects = el("button", { class: "icon-button", "aria-label": tr(settings.effects ? "soundOff" : "soundOn"),
     onclick: () => { settings.effects = !settings.effects; save("settings", settings); sfx("tap", settings.effects); home(); } },
     settings.effects ? "🔔" : "🔕");
   show(
-    languages,
-    levelBar(effects),
+    el("div", { class: "topbar" },
+      el("button", { class: "stat", lang: nextLang[0], "aria-label": `${tr("language")}: ${nextLang[1]}`,
+        onclick: () => setLanguage(nextLang[0], home) }, "🌐 " + LANG_SHORT[settings.lang]),
+      el("span", { class: "grow" }),
+      el("span", { class: "stat" + (streak ? " fire" : " off"), title: tr("dayStreak", streak) }, "🔥 " + streak),
+      el("span", { class: "stat" }, "⭐ " + xp),
+      effects),
+    el("div", { class: "level-pick" },
+      el("h2", {}, tr("difficulty")),
+      segment("level", [["normal", tr("normal")], ["expert", tr("expert")]]),
+      el("p", { class: "muted small" }, tr(settings.level === "expert" ? "expertHint" : "normalHint"))),
+    levelBar(),
     el("div", { class: "hero" }, mascot(),
       el("div", {}, el("h1", {}, "Bird ID"),
         el("div", { class: "bubble" }, learned ? tr("learned", learned, BIRDS.length) : tr("hello")))),
+    filterNote(),
     el("div", { class: "modes" }, ...Object.entries(MODES).map(([key, icon]) => {
       const record = best[`${key}.${settings.level}`];
       const count = pool(key).length;
       const stars = record == null ? 0 : starsFor(record);
       return el("button", { class: "mode m-" + key, onclick: () => start(key), disabled: !count },
         el("span", { class: "emoji", "aria-hidden": "true" }, icon),
-        el("b", {}, modeName(key)),
-        el("span", { class: "count" }, tr("birds", count)),
-        el("span", { class: "stars" }, "★".repeat(stars) + "☆".repeat(3 - stars)));
+        el("span", { class: "mode-text" },
+          el("b", {}, modeName(key)),
+          el("span", { class: "count" }, tr("birds", count))),
+        el("span", { class: "stars", role: "img", "aria-label": tr("stars", stars) }, "★".repeat(stars) + "☆".repeat(3 - stars)));
     })),
     el("p", { class: "muted small center" }, tr("online")),
     dailyPanel(),
-    el("div", { class: "tiles" },
-      el("button", { onclick: () => album() }, tr("album", cardCount())),
-      el("button", { onclick: badgeScreen }, tr("badges", Object.keys(badges).length))),
-    el("div", { class: "panel" },
-      el("h2", {}, tr("difficulty")),
-      segment("level", [["normal", tr("normal")], ["expert", tr("expert")]]),
-      el("p", { class: "muted small" }, tr(settings.level === "expert" ? "expertHint" : "normalHint")),
-      el("h2", {}, tr("length")),
-      segment("length", [[10, "10"], [20, "20"], [40, "40"]]),
-      el("h2", {}, tr("which")),
-      segment("scope", [["basic", tr("basic", BIRDS.filter((b) => b.clue).length)],
-        ["regular", tr("regular")], ["all", tr("all", BIRDS.length)]]),
-      el("h2", {}, tr("group")),
-      select),
-    el("div", { class: "tiles" },
-      el("button", { onclick: () => results() }, tr("results")),
-      el("button", { onclick: () => atlas() }, tr("atlas"))),
-    el("p", { class: "about muted small" }, tr("about")));
+    tabbar("home"));
 
   window.scrollTo(0, scroll);
+}
+
+function settingsScreen() {
+  game = null;
+  const available = BIRDS.filter(inScope);
+  const select = el("select", { "aria-label": tr("group"),
+    onchange: (e) => { settings.group = e.target.value; save("settings", settings); settingsScreen(); } },
+    el("option", { value: "all" }, tr("allGroups", available.length)),
+    ...groups.map((g) => el("option", { value: g }, `${groupName(g)} (${available.filter((b) => b.group === g).length})`)));
+  select.value = settings.group;
+  show(
+    el("div", { class: "top" }, el("b", {}, tr("settingsTitle"))),
+    el("div", { class: "panel" },
+      el("h2", {}, tr("language")),
+      el("div", { class: "segment languages" }, ...LANGUAGES.map(([code, label]) =>
+        el("button", { "aria-pressed": String(settings.lang === code), lang: code,
+          onclick: () => setLanguage(code, settingsScreen) }, label))),
+      el("h2", {}, tr("sound")),
+      el("button", { class: "wide-toggle", "aria-pressed": String(settings.effects),
+        onclick: () => { settings.effects = !settings.effects; save("settings", settings); sfx("tap", settings.effects); settingsScreen(); } },
+        (settings.effects ? "🔔 " : "🔕 ") + tr(settings.effects ? "soundOff" : "soundOn")),
+      el("h2", {}, tr("length")),
+      segment("length", [[10, "10"], [20, "20"], [40, "40"]], settingsScreen),
+      el("h2", {}, tr("species")),
+      segment("scope", [["basic", tr("basic", BIRDS.filter((b) => b.clue).length)],
+        ["regular", tr("regular")], ["all", tr("all", BIRDS.length)]], settingsScreen),
+      el("h2", {}, tr("group")),
+      select),
+    el("button", { class: "wide", onclick: () => atlas() }, tr("atlas")),
+    el("p", { class: "about muted small" }, tr("about")),
+    tabbar("more"));
+  onKey = (event) => { if (event.key === "Escape") home(); };
 }
 
 function percentOf(right, total) {
@@ -629,7 +683,8 @@ function results() {
     recent.length ? el("h2", {}, tr("recent")) : null,
     el("div", { class: "list" }, ...recent),
     empty ? null : reset,
-    el("p", { class: "muted small" }, tr("stored")));
+    el("p", { class: "muted small" }, tr("stored")),
+    tabbar("results"));
 
   onKey = (event) => { if (event.key === "Escape") home(); };
 }

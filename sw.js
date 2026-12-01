@@ -1,5 +1,5 @@
 // При изменении файлов игры увеличьте номер версии.
-const SHELL = "birdid-shell-v12";
+const SHELL = "birdid-shell-v13";
 const DATA = "birdid-photos";
 // Фото лежат на двух адресах Викисклада, голоса — на upload.wikimedia.org.
 const MEDIA = ["upload.wikimedia.org", "thumb.wikimedia.org"];
