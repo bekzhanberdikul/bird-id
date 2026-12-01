@@ -22,6 +22,10 @@ const best = load("best", {});
 const history = load("history", []); // законченные раунды, новые в начале
 // Очки опыта. Тем, кто играл раньше, засчитываем прошлые верные ответы.
 let xp = load("xp", Object.values(stats).reduce((n, s) => n + s.right * 10, 0));
+// Серия дней, значки и самая длинная серия верных ответов (см. game.js).
+const daily = { day: "", progress: {}, streak: 0, best: 0, last: "", ...load("daily", {}) };
+const badges = load("badges", {});
+let bestRun = load("bestRun", 0);
 let game = null;
 let onKey = null;
 
@@ -289,7 +293,7 @@ function start(mode, questions) {
   const list = questions || pickQuestions(pool(mode), settings.length);
   sfx("tap", settings.effects);
   game = { mode, list, index: 0, right: 0, streak: 0, points: 0, startLevel: levelInfo(xp).level,
-    mistakes: [], replay: Boolean(questions) };
+    mistakes: [], replay: Boolean(questions), cards: 0, badges: [] };
   ask();
 }
 
@@ -337,6 +341,13 @@ function ask() {
       gained = pointsFor(game.streak, settings.level === "expert");
       game.points += gained; xp += gained; save("xp", xp);
     }
+    const newCard = ok && s.right === 1; // первый верный ответ открывает карточку в альбоме
+    if (newCard) game.cards++;
+    if (game.streak > bestRun) { bestRun = game.streak; save("bestRun", bestRun); }
+    const tasks = countAnswer(game.mode, ok, game.streak);
+    const earned = checkBadges();
+    game.badges.push(...earned);
+    announce(tasks, earned);
     buttons.forEach((b, j) => {
       b.disabled = true;
       if (choices[j] === bird) b.classList.add("right");
@@ -359,6 +370,7 @@ function ask() {
       el("div", { class: "feedback " + (ok ? "ok" : "no") },
         el("div", { class: "verdict" }, ok ? shuffle(tr("cheers"))[0] + " +" + gained : tr("miss", nameOf(bird))),
         el("div", { class: "small" }, el("span", { class: "latin" }, bird.latin), otherName(bird) ? " · " + otherName(bird) : ""),
+        newCard ? el("div", { class: "new-card" }, tr("newCard")) : null,
         clue ? el("p", {}, clue.full || clue.text) : el("p", { class: "small muted" }, familyLine(bird)),
         clue?.page ? wikiCredit(clue.page) : null,
         factBlock(bird),
@@ -430,6 +442,8 @@ function finish() {
     right: game.right, total, replay: game.replay });
   history.length = Math.min(history.length, 500);
   save("history", history);
+  markPlayed();
+  game.badges.push(...checkBadges());
   const mistakes = [...new Set(game.mistakes)];
   const mode = game.mode;
   const stars = starsFor(percent);
@@ -445,6 +459,9 @@ function finish() {
       el("p", { class: "center" }, el("span", { class: "pill" }, tr("points", game.points)))),
     levelUp ? el("div", { class: "banner" }, tr("levelUp", now.level, tr("ranks")[now.rankIndex])) : null,
     record ? el("div", { class: "banner" }, tr("newRecord")) : null,
+    game.cards ? el("div", { class: "banner" }, tr("newCards", game.cards)) : null,
+    ...game.badges.map((b) => el("div", { class: "banner" }, `${b.icon} ${tr("badgeNew", badgeTitle(b))}`)),
+    el("p", { class: "center" }, el("span", { class: "pill" }, "🔥 " + tr("dayStreak", currentStreak()))),
     levelBar(),
     el("button", { class: "primary next", onclick: () => start(mode) }, tr("again")),
     mistakes.length ? el("button", { class: "wide", onclick: () => start(mode, shuffle(mistakes)) }, tr("repeat", mistakes.length)) : null,
@@ -519,6 +536,10 @@ function home() {
         el("span", { class: "stars" }, "★".repeat(stars) + "☆".repeat(3 - stars)));
     })),
     el("p", { class: "muted small center" }, tr("online")),
+    dailyPanel(),
+    el("div", { class: "tiles" },
+      el("button", { onclick: () => album() }, tr("album", cardCount())),
+      el("button", { onclick: badgeScreen }, tr("badges", Object.keys(badges).length))),
     el("div", { class: "panel" },
       el("h2", {}, tr("difficulty")),
       segment("level", [["normal", tr("normal")], ["expert", tr("expert")]]),
@@ -585,7 +606,11 @@ function results() {
     history.length = 0;
     for (const store of [stats, best]) for (const key of Object.keys(store)) delete store[key];
     xp = 0;
+    bestRun = 0;
+    Object.assign(daily, { day: "", progress: {}, streak: 0, best: 0, last: "" });
+    for (const key of Object.keys(badges)) delete badges[key];
     save("history", history); save("stats", stats); save("best", best); save("xp", xp);
+    save("daily", daily); save("badges", badges); save("bestRun", bestRun);
     results();
   } }, tr("reset"));
 
@@ -667,4 +692,5 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
 }
 
+checkBadges(); // заслуженное раньше засчитываем без всплывающих сообщений
 home();

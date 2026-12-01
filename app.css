@@ -82,7 +82,7 @@ button.m-latin { background: linear-gradient(160deg, #1f6fd8, #1459bd); box-shad
 
 .panel { background: var(--card); border-radius: 22px; padding: 2px 14px 18px; margin-top: 18px; box-shadow: 0 5px 0 var(--edge); }
 .segment { display: flex; gap: 8px; flex-wrap: wrap; }
-.segment button { flex: 1; min-width: 84px; min-height: 44px; padding: 8px 10px; font-size: 15px; }
+.segment button { flex: 1 0 auto; min-width: 84px; min-height: 44px; padding: 8px 10px; font-size: 15px; }
 .segment button[aria-pressed="true"] { background: var(--gold); border-color: var(--gold); box-shadow: 0 4px 0 #c48d0a; color: #3d2a00; }
 select, input[type="search"] {
   width: 100%; padding: 12px; border-radius: 14px; border: 2px solid var(--line); background: var(--card);
@@ -172,7 +172,47 @@ button.danger { background: var(--bad-bg); border-color: var(--bad-edge); color:
 }
 
 .languages { margin-bottom: 14px; flex-wrap: nowrap; }
-.languages button { min-width: 0; min-height: 40px; padding: 6px; font-size: 14px; }
+.languages button { flex: 1 1 0; min-width: 0; min-height: 40px; padding: 6px; font-size: 14px; }
 .fact { background: var(--line); border-radius: 14px; padding: 10px 12px; margin: 10px 0; }
 .fact p { margin: 4px 0 0; }
 .question .credit { margin: 12px 0 0; }
+
+/* Задания дня */
+.daily .row { flex-wrap: wrap; row-gap: 2px; }
+.daily .task { margin-top: 12px; }
+.daily .task .row { flex-wrap: nowrap; }
+.daily .task b { white-space: nowrap; }
+.daily .meter { height: 10px; margin: 4px 0 0; }
+.flame { font-size: 19px; }
+.flame.off { color: var(--muted); }
+
+.toasts {
+  position: fixed; z-index: 30; top: calc(8px + env(safe-area-inset-top)); left: 0; right: 0;
+  display: grid; justify-items: center; gap: 8px; padding: 0 16px; pointer-events: none;
+}
+.toast { background: var(--gold); color: #3d2a00; border-radius: 16px; padding: 10px 16px; font-weight: 900; text-align: center; box-shadow: 0 4px 0 #c48d0a, 0 8px 24px #0004; }
+.new-card { display: inline-block; margin-top: 8px; background: var(--gold); color: #3d2a00; border-radius: 12px; padding: 4px 10px; font-weight: 900; font-size: 14px; }
+
+/* Альбом */
+.list button .meter { height: 10px; margin: 6px 0 0; }
+.album { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 12px; margin-top: 16px; }
+.tile { position: relative; display: flex; flex-direction: column; border-radius: 16px; overflow: hidden; background: var(--card); min-height: 134px; }
+button.tile { padding: 0; border: 3px solid var(--gold); box-shadow: 0 4px 0 #c48d0a; }
+.tile img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; background: var(--line); }
+.tile .name { font-size: 12px; line-height: 1.2; padding: 6px 4px; overflow-wrap: anywhere; }
+.tile .number { position: absolute; top: 4px; left: 4px; z-index: 1; font-size: 11px; font-weight: 800; background: #0008; color: #fff; border-radius: 8px; padding: 0 6px; }
+.tile .mystery { flex: 1; display: grid; place-items: center; font-size: 40px; font-weight: 900; color: var(--muted); }
+.tile.locked { border: 3px dashed var(--line); background: transparent; }
+
+/* Значки */
+.badge-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+.medal { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; background: var(--card); border-radius: 20px; padding: 14px 10px; box-shadow: 0 4px 0 var(--edge); }
+.medal .emoji { font-size: 42px; line-height: 1.2; filter: grayscale(1); opacity: .45; }
+.medal .meter { width: 100%; height: 10px; margin: auto 0 0; }
+.medal.done { border: 3px solid var(--gold); box-shadow: 0 4px 0 #c48d0a; }
+.medal.done .emoji { filter: none; opacity: 1; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .toast { animation: pop .35s; }
+  .new-card { animation: pop .45s; }
+}

@@ -1,7 +1,9 @@
 // При изменении файлов игры увеличьте номер версии.
-const SHELL = "birdid-shell-v10";
+const SHELL = "birdid-shell-v12";
 const DATA = "birdid-photos";
-const FILES = ["./", "index.html", "app.css", "app.js", "fx.js", "i18n.js", "facts.js", "texts_kk.js", "texts_ru.js", "texts_en.js", "birds.js", "photos.js", "sounds.js", "manifest.webmanifest",
+// Фото лежат на двух адресах Викисклада, голоса — на upload.wikimedia.org.
+const MEDIA = ["upload.wikimedia.org", "thumb.wikimedia.org"];
+const FILES = ["./", "index.html", "app.css", "app.js", "game.js","fx.js", "i18n.js", "facts.js", "texts_kk.js", "texts_ru.js", "texts_en.js", "birds.js", "photos.js", "sounds.js", "manifest.webmanifest",
   "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png"];
 
 self.addEventListener("install", (event) => {
@@ -18,7 +20,7 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
-  if (url.hostname === "upload.wikimedia.org") {
+  if (MEDIA.includes(url.hostname)) {
     // Показанные фото и прослушанные голоса остаются доступными без интернета.
     event.respondWith(caches.open(DATA).then(async (cache) => {
       const hit = await cache.match(event.request);
