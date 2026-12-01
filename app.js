@@ -224,9 +224,12 @@ function options(answer, mode) {
   // По голосу неверные варианты тоже берём из видов с записями, иначе их легко отсеять.
   let others = shuffle(BIRDS.filter((b) => b !== answer && (mode !== "sound" || SOUNDS[b.latin])));
   if (settings.level === "expert") {
-    // Сначала виды того же рода, затем той же группы.
+    // Сначала похожие виды (list в tools/make_data.py), среди них вперёд тот же род.
+    // Если их не хватает (по голосу записи есть не у всех), добираем из той же группы.
     const genus = (b) => b.latin.split(" ")[0];
-    const closeness = (b) => (genus(b) === genus(answer) ? 2 : 0) + (b.group === answer.group ? 1 : 0);
+    const closeness = (b) => answer.similar.includes(b.latin)
+      ? (genus(b) === genus(answer) ? 3 : 2)
+      : (b.group === answer.group ? 1 : 0);
     others.sort((a, b) => closeness(b) - closeness(a));
   }
   return shuffle([answer, ...others.slice(0, 3)]);
@@ -384,7 +387,7 @@ function home() {
     })),
     el("h2", {}, "Сложность"),
     segment("level", [["normal", "Обычная"], ["expert", "Эксперт"]]),
-    el("p", { class: "muted small" }, settings.level === "expert" ? "Варианты ответа — похожие и близкородственные виды." : "Варианты ответа — любые виды."),
+    el("p", { class: "muted small" }, settings.level === "expert" ? "Варианты ответа — похожие виды, которые легко спутать." : "Варианты ответа — любые виды."),
     el("h2", {}, "Вопросов в раунде"),
     segment("length", [[10, "10"], [20, "20"], [40, "40"]]),
     el("h2", {}, "Группа"),
