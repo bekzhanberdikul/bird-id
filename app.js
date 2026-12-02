@@ -253,10 +253,13 @@ function pool(mode) {
     (settings.group === "all" || b.group === settings.group));
 }
 
+// AviList v2026 считает эти виды вымершими (в списке лаборатории у них ещё стоит категория МСОП).
+const EXTINCT = new Set(["Numenius tenuirostris"]);
+
 function familyLine(bird) {
   // Если статус есть в книге (kzstatus.js), он показан в карточке отдельным блоком, а пометку списка не повторяем.
   return [groupName(bird.group), tr("family", bird.family), !KZSTATUS[bird.latin] && tr(bird.vagrant ? "vagrant" : "resident"),
-    bird.iucn && tr("iucn", bird.iucn)].filter(Boolean).join(" · ");
+    EXTINCT.has(bird.latin) ? tr("extinctIucn") : bird.iucn && tr("iucn", bird.iucn)].filter(Boolean).join(" · ");
 }
 
 // Виды с ошибками выпадают чаще, ещё не встречавшиеся — чаще выученных.
@@ -732,6 +735,7 @@ function card(bird, back, extra = null) {
     el("div", { class: "species" }, look || tr("noLook")),
     look && (clue?.page || !clue) && wiki?.page ? wikiCredit(wiki.page) : null,
     factBlock(bird),
+    nestBlock(bird),
     KZSTATUS[bird.latin] ? el("h2", {}, tr("kzStatus")) : null,
     statusBlock(bird),
     el("h2", {}, tr("voice")),

@@ -112,6 +112,17 @@ function statusBlock(bird) {
   return el("div", { class: "species status" }, ...rows, el("div", { class: "credit" }, tr("statusSource")));
 }
 
+/* ---------- Гнездование ---------- */
+
+// Короткие тексты из nests.js (пока для части видов).
+function nestBlock(bird) {
+  const text = NESTS[bird.latin]?.[settings.lang];
+  if (!text) return null;
+  return el("div", {},
+    el("h2", {}, tr("nesting")),
+    el("div", { class: "species" }, text, el("div", { class: "credit" }, tr("nestSource"))));
+}
+
 /* ---------- Значки ---------- */
 
 // Карточка птицы открыта, если её хотя бы раз угадали.
