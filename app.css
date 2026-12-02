@@ -231,6 +231,10 @@ button.danger { background: var(--bad-bg); border-color: var(--bad-edge); color:
 .fact p { margin: 4px 0 0; }
 .question .credit { margin: 12px 0 0; }
 .about { margin-top: 18px; }
+.species.status .row { padding: 3px 0; }
+.species.status .row b { text-align: right; }
+.species.status p { margin: 0; }
+.species.status .credit { margin: 8px 0 0; }
 
 /* Задания дня */
 .daily .row { flex-wrap: wrap; row-gap: 2px; }

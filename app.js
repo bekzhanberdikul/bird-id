@@ -254,7 +254,8 @@ function pool(mode) {
 }
 
 function familyLine(bird) {
-  return [groupName(bird.group), tr("family", bird.family), tr(bird.vagrant ? "vagrant" : "resident"),
+  // Если статус есть в книге (kzstatus.js), он показан в карточке отдельным блоком, а пометку списка не повторяем.
+  return [groupName(bird.group), tr("family", bird.family), !KZSTATUS[bird.latin] && tr(bird.vagrant ? "vagrant" : "resident"),
     bird.iucn && tr("iucn", bird.iucn)].filter(Boolean).join(" · ");
 }
 
@@ -609,6 +610,7 @@ function settingsScreen() {
       select),
     el("button", { class: "wide", onclick: () => atlas() }, tr("atlas")),
     el("p", { class: "about muted small" }, tr("about")),
+    el("p", { class: "muted small" }, el("b", {}, tr("sourcesTitle") + ": "), tr("sourcesText")),
     tabbar("more"));
   onKey = (event) => { if (event.key === "Escape") home(); };
 }
@@ -730,6 +732,8 @@ function card(bird, back, extra = null) {
     el("div", { class: "species" }, look || tr("noLook")),
     look && (clue?.page || !clue) && wiki?.page ? wikiCredit(wiki.page) : null,
     factBlock(bird),
+    KZSTATUS[bird.latin] ? el("h2", {}, tr("kzStatus")) : null,
+    statusBlock(bird),
     el("h2", {}, tr("voice")),
     voice || el("p", { class: "muted small" }, tr("noSound")),
     SOUNDS[bird.latin]?.auto ? el("p", { class: "muted small" }, tr("autoPick")) : null,

@@ -93,6 +93,25 @@ function dailyPanel() {
 const meter = (value, goal) =>
   el("div", { class: "meter" }, el("i", { style: `width:${Math.min(100, (value / goal) * 100)}%` }));
 
+/* ---------- Статус вида в Казахстане ---------- */
+
+// Данные из kzstatus.js (tools/make_kzstatus.py): только факты о встречаемости, без текста книги.
+const STATUS_ORDER = ["r", "b", "p", "w", "s"];
+
+function statusBlock(bird) {
+  const status = KZSTATUS[bird.latin];
+  if (!status) return null;
+  let rows;
+  if (status.u) rows = [el("p", {}, tr("statusUnconfirmed"))];
+  else if (status.e) rows = [el("p", {}, tr("statusExtinct"))];
+  else {
+    rows = STATUS_ORDER.filter((kind) => status[kind]).map((kind) =>
+      el("div", { class: "row" }, el("span", {}, tr("statusKinds")[kind]), el("b", {}, tr("statusLevels")[status[kind]])));
+    if (status.v) rows.unshift(el("p", {}, tr("statusVagrant")));
+  }
+  return el("div", { class: "species status" }, ...rows, el("div", { class: "credit" }, tr("statusSource")));
+}
+
 /* ---------- Значки ---------- */
 
 // Карточка птицы открыта, если её хотя бы раз угадали.
