@@ -735,7 +735,7 @@ function card(bird, back, extra = null) {
     el("div", { class: "species" }, look || tr("noLook")),
     look && (clue?.page || !clue) && wiki?.page ? wikiCredit(wiki.page) : null,
     factBlock(bird),
-    nestBlock(bird),
+    nestBlock(bird) || moveBlock(bird),
     KZSTATUS[bird.latin] ? el("h2", {}, tr("kzStatus")) : null,
     statusBlock(bird),
     el("h2", {}, tr("voice")),

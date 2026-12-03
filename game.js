@@ -149,6 +149,34 @@ function nestBlock(bird) {
     el("div", { class: "species" }, ...body, el("div", { class: "credit" }, tr("nestSource"))));
 }
 
+/* ---------- Пролёт и обитание (для видов без данных о гнездовании) ---------- */
+
+const range = ([from, to]) => nestDate(from) + (from[0] === to[0] && from[1] === to[1] ? "" : ` – ${nestDate(to)}`);
+
+// Данные из kzmoves.js (tools/make_moves.py, книга Wassink 2025).
+function moveBlock(bird) {
+  const facts = KZMOVES[bird.latin];
+  if (!facts) return null;
+  const rows = [];
+  if (facts.h) {
+    const places = facts.h.map((c) => tr("nestHabitat")[c]).filter(Boolean).join(", ");
+    rows.push([tr("nestRows").h, places + (facts.alt ? ` (${tr("nestAlt", facts.alt)})` : "")]);
+  }
+  if (facts.s) rows.push([tr("moveSpring"), range(facts.s)]);
+  if (facts.a) rows.push([tr("moveAutumn"), range(facts.a)]);
+  // Залётные виды: сколько раз отмечены в Казахстане и в какие годы.
+  if (facts.r) {
+    rows.push([tr("recCount"), String(facts.r)]);
+    rows.push([tr("recYears"), facts.y[0] === facts.y[1] ? String(facts.y[0]) : `${facts.y[0]}–${facts.y[1]}`]);
+  }
+  if (!rows.length) return null;
+  return el("div", {},
+    el("h2", {}, tr(facts.r ? "recTitle" : "moveTitle")),
+    el("div", { class: "species" },
+      ...rows.map(([label, value]) => el("div", { class: "nest-row" }, el("span", { class: "muted" }, label), el("span", {}, value))),
+      el("div", { class: "credit" }, tr("statusSource"))));
+}
+
 /* ---------- Значки ---------- */
 
 // Карточка птицы открыта, если её хотя бы раз угадали.

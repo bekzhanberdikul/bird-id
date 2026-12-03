@@ -1,9 +1,9 @@
 // При изменении файлов игры увеличьте номер версии.
-const SHELL = "birdid-shell-v19";
+const SHELL = "birdid-shell-v23";
 const DATA = "birdid-photos";
 // Фото лежат на двух адресах Викисклада, голоса — на upload.wikimedia.org.
 const MEDIA = ["upload.wikimedia.org", "thumb.wikimedia.org"];
-const FILES = ["./", "index.html", "app.css", "app.js", "game.js","fx.js", "i18n.js", "facts.js", "texts_kk.js", "texts_ru.js", "texts_en.js", "birds.js", "photos.js", "sounds.js", "kzstatus.js", "nests.js", "nestfacts.js", "manifest.webmanifest",
+const FILES = ["./", "index.html", "app.css", "app.js", "game.js","fx.js", "i18n.js", "facts.js", "texts_kk.js", "texts_ru.js", "texts_en.js", "birds.js", "photos.js", "sounds.js", "kzstatus.js", "filter.js", "nests.js", "nestfacts.js", "kzmoves.js", "manifest.webmanifest",
   "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png"];
 
 self.addEventListener("install", (event) => {
