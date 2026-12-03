@@ -114,13 +114,39 @@ function statusBlock(bird) {
 
 /* ---------- Гнездование ---------- */
 
-// Короткие тексты из nests.js (пока для части видов).
+// Срок вроде «конец февраля»; для казахского и английского — «ақпан соңы», «late February».
+function nestDate([month, part]) {
+  const name = tr("nestMonths")[month - 1];
+  const word = tr("nestParts")[part];
+  if (!word) return name;
+  return settings.lang === "ru" ? `${word} ${name}` : settings.lang === "en" ? `${word} ${name}` : `${name} ${word}`;
+}
+
+// Факты из nestfacts.js: строки «Обитание», «Гнездо», «Яиц в кладке» и так далее.
+function nestRowsOf(facts) {
+  const list = (codes, vocab) => codes.map((c) => tr(vocab)[c]).filter(Boolean).join(", ");
+  const rows = [];
+  if (facts.h) rows.push(["h", list(facts.h, "nestHabitat") + (facts.alt ? ` (${tr("nestAlt", facts.alt)})` : "")]);
+  if (facts.n) rows.push(["n", list(facts.n, "nestSite") + (facts.col ? `, ${tr("nestColony")}` : "")]);
+  if (facts.e) rows.push(["e", facts.e[0] === facts.e[1] ? String(facts.e[0]) : `${facts.e[0]}–${facts.e[1]}`]);
+  if (facts.i) rows.push(["i", `${facts.i[0] === facts.i[1] ? facts.i[0] : facts.i.join("–")} ${tr("nestDays")}`]);
+  if (facts.a) {
+    const [from, to] = facts.a;
+    rows.push(["a", nestDate(from) + (from[0] === to[0] && from[1] === to[1] ? "" : ` – ${nestDate(to)}`)]);
+  }
+  return rows;
+}
+
+// Для части видов — короткий текст из nests.js, для остальных — строки из nestfacts.js.
 function nestBlock(bird) {
   const text = NESTS[bird.latin]?.[settings.lang];
-  if (!text) return null;
+  const facts = NESTFACTS[bird.latin];
+  if (!text && !facts) return null;
+  const body = text ? [text] : nestRowsOf(facts).map(([key, value]) =>
+    el("div", { class: "nest-row" }, el("span", { class: "muted" }, tr("nestRows")[key]), el("span", {}, value)));
   return el("div", {},
     el("h2", {}, tr("nesting")),
-    el("div", { class: "species" }, text, el("div", { class: "credit" }, tr("nestSource"))));
+    el("div", { class: "species" }, ...body, el("div", { class: "credit" }, tr("nestSource"))));
 }
 
 /* ---------- Значки ---------- */
